@@ -1,0 +1,28 @@
+{
+  "name": "e2e-jev-judge-trial",
+  "version": "1.0.0",
+  "scripts": {
+    "test:e2e": "bunx --bun e2e run",
+    "test:playwright": "playwright test",
+    "mutation:coverage": "rm -rf .mutation/coverage && MUTATION_COVERAGE=1 playwright test",
+    "mutation:generate": "bun scripts/mutation/generate.ts",
+    "mutation:run": "bun scripts/mutation/run.ts",
+    "typecheck": "tsc"
+  },
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@agentclientprotocol/codex-acp": "^2.13.0",
+    "@ai-sdk/typesafe-ai": "^3.0.47",
+    "@e2e-dev/acp": "^0.1.5",
+    "@e2e-dev/core": "^0.26.1",
+    "@e2e-dev/decision": "^0.3.4",
+    "@e2e-dev/web": "^0.17.2",
+    "@playwright/test": "1.65.1",
+    "@types/bun": "^1.4.5",
+    "ai": "^7.1.1",
+    "e2e": "^0.26.1",
+    "oxc-parser": "^0.162.0",
+    "typescript": "^7.0.2"
+  }
+}
