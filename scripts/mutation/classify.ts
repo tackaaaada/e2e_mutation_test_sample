@@ -9,7 +9,7 @@ export function classifyE2e(exitCode: number | null, log: string): Outcome {
   if (exitCode === 0) return { status: "survived" };
   // 1: テスト失敗 / 2: 起動・設定エラー
   if (exitCode !== 1 || INFRA_ERROR.test(log)) return { status: "error" };
-  if (/agent\.act "[^\n]*failed\s*$/m.test(log)) return { status: "killed", killedBy: "act" };
+  if (/agent\.act "[^\n]*(failed|blocked)\s*$/m.test(log)) return { status: "killed", killedBy: "act" };
   if (/agent\.assert "[^\n]*failed\s*$/m.test(log)) {
     const inconclusive = log.includes("ASSERTION_INCONCLUSIVE");
     return { status: "killed", killedBy: inconclusive ? "assert-inconclusive" : "assert" };

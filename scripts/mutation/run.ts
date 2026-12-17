@@ -11,24 +11,11 @@
 //             .env は Bun が自動で読み込むので、jev の TYPESAFE_AI_API_KEY は .env に置けばよい。
 import { spawnSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { join } from "node:path";
 import { parseArgs } from "node:util";
-import { MUTANTS } from "../../e2e.config.ts";
 import { classifyE2e, extractModel } from "./classify.ts";
-import type { Manifest } from "./generate.ts";
 import type { MutantResult, Outcome, RunReport } from "./results.ts";
-
-/** 実行対象。appFile(生成したサーバー)か bug(手書きバグの名前)のどちらか。どちらも無ければ元のアプリ。 */
-interface Subject {
-  id: string;
-  line: number;
-  operator: string;
-  original: string;
-  replacement: string;
-  mutatedLine: string;
-  appFile?: string;
-  bug?: string;
-}
+import { loadSubjects, type Subject } from "./subjects.ts";
 
 const { values } = parseArgs({
   options: {
@@ -47,26 +34,7 @@ if (agent && values.runner !== "e2e") throw new Error("--agent は --runner e2e 
 // 結果ファイル・ログの名前。agent ごとに分け、別の agent の結果を上書きしない。
 const resultName = agent ? `${values.runner}-${agent}` : values.runner!;
 
-function loadSubjects(): { seed: number; outDir: string; subjects: Subject[] } {
-  if (values.bugs) {
-    const subjects = MUTANTS.filter((bug) => bug !== "none").map((bug) => ({
-      id: bug,
-      line: 0,
-      operator: "BUG",
-      original: "",
-      replacement: bug,
-      mutatedLine: "",
-      bug,
-    }));
-    return { seed: 0, outDir: resolve(".mutation/bugs"), subjects };
-  }
-  const manifestPath = resolve(values.manifest!);
-  const manifest = JSON.parse(readFileSync(manifestPath, "utf8")) as Manifest;
-  const subjects = manifest.mutants.map((m) => ({ ...m, appFile: m.file }));
-  return { seed: manifest.seed, outDir: dirname(manifestPath), subjects };
-}
-
-const { seed, outDir, subjects: allSubjects } = loadSubjects();
+const { seed, outDir, subjects: allSubjects } = loadSubjects({ bugs: values.bugs!, manifest: values.manifest! });
 const logDir = join(outDir, "logs", resultName);
 mkdirSync(logDir, { recursive: true });
 

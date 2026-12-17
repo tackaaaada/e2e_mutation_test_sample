@@ -40,3 +40,52 @@ export interface RunReport {
   baseline: Outcome[];
   mutants: MutantResult[];
 }
+
+// ---- agent.assert の単独評価(run-assert.ts)----
+
+/** 画面が、その assert の基準を満たすか(決定的な oracle の結果)。 */
+export type Truth = "holds" | "violated";
+
+/**
+ * agent.assert の判定。
+ *   pass        : 成立と判定
+ *   fail        : 不成立と判定(ASSERTION_FAILED)
+ *   inconclusive: 画面から判断できないとした(ASSERTION_INCONCLUSIVE)
+ *   error       : モデル障害・タイムアウトなど、判定になっていない
+ */
+export type Verdict = "pass" | "fail" | "inconclusive" | "error";
+
+export interface AssertCase {
+  /** テストのタイトル。e2e と oracle の突き合わせのキー。 */
+  title: string;
+  /** sp = 期待値を文に書く / gn = 期待値を書かない。 */
+  tier: "sp" | "gn";
+  truth: Truth;
+  verdict: Verdict;
+  /** fail / inconclusive / error のときの、モデルの説明やエラーメッセージ。 */
+  reason?: string;
+}
+
+/** 1 つの対象(元のアプリ、またはミュータント)に対する、1 回の実行。 */
+export interface AssertRun {
+  cases: AssertCase[];
+  model?: string;
+}
+
+export interface AssertSubjectResult {
+  id: string;
+  line: number;
+  operator: string;
+  original: string;
+  replacement: string;
+  mutatedLine: string;
+  runs: AssertRun[];
+}
+
+export interface AssertReport {
+  agent: string;
+  repeat: number;
+  seed: number;
+  baseline: AssertRun[];
+  subjects: AssertSubjectResult[];
+}

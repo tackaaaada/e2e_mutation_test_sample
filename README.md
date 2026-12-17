@@ -15,7 +15,9 @@
 | `app/server.mjs` | テスト対象の注文アプリ「Bean Shop」。環境変数 `BUG` で、手書きのバグ 8 種類に切り替えられます。 |
 | `tests/playwright/` | Playwright のテスト(ロケーターと `expect`)。`support.ts` は、ミューテーションの対象行を絞るための、カバレッジ保存用のフィクスチャです。 |
 | `tests/e2e/` | e2e のテスト(`agent.act` で操作、`expect` と `agent.assert` で判定) |
-| `scripts/mutation/` | ミューテーションテストの実装(ミュータントの生成、実行、結果の比較) |
+| `tests/e2e/assert-only.e2e.ts` | `agent.assert` だけで判定する e2e のテスト(操作は決定的なコード。1 テスト = 1 assert、21 件) |
+| `tests/oracle/` | 上の各 assert に対応する、決定的な正解(Playwright)。`playwright.oracle.config.ts` で実行します。 |
+| `scripts/mutation/` | ミューテーションテストの実装(ミュータントの生成、実行、結果の比較、`agent.assert` 単独の評価) |
 | `e2e.config.ts` | e2e の設定。実行役の agent として、Codex と Jev(TypeSafe の決定モデル)を登録しています。 |
 | `playwright.config.ts` | Playwright の設定 |
 | `blog/e2e-mutation-test.md` | 実験の詳細(アプリの仕様、技術スタック、方法、結果、学んだこと、限界) |
@@ -79,6 +81,34 @@ bun scripts/mutation/run.ts --runner e2e --agent jev --bugs         # 手書き�
 # 4. 結果を並べる(.mutation/result-<名前>.json)
 bun scripts/mutation/compare.ts --left playwright --right e2e-jev
 ```
+
+### `agent.assert` だけの検出力を測る
+
+`cart.e2e.ts` では `expect` や `agent.act` が先に落ちるので、`agent.assert` の検出力を分けて測れません。`run-assert.ts` は、操作を決定的なコードにして判定を `agent.assert` だけにした `assert-only.e2e.ts` を、oracle(決定的な正解)と基準ごとに突き合わせます。
+
+```bash
+# 動作確認(元のアプリ + ミュータント 1 個。Codex で約 3〜4 分)
+bun scripts/mutation/run-assert.ts --only L103-LCR --baseline-repeat 1
+
+# 自動生成の 9 個(元のアプリ 3 回、各ミュータント 2 回)
+bun scripts/mutation/run-assert.ts --agent codex --repeat 2 --baseline-repeat 3
+
+# 手書きの 8 バグ
+bun scripts/mutation/run-assert.ts --agent codex --bugs --repeat 2 --baseline-repeat 1
+
+# Jev で比べる(--workers は並列数。Codex は 4 前後、Rate Limit に注意)
+bun scripts/mutation/run-assert.ts --agent jev --repeat 3 --baseline-repeat 3 --workers 8
+
+# 一部だけやり直して、別名で保存する(--baseline-repeat 0 は、元のアプリの実行を省く)
+bun scripts/mutation/run-assert.ts --only L103-LCR --repeat 2 --baseline-repeat 0 --name rerun-L103
+
+# 保存済みの結果を、もう一度集計して表示する(複数のファイルは、足し合わせる)
+bun scripts/mutation/assert-report.ts .mutation/assert-codex.json .mutation/assert-rerun-L103.json
+```
+
+Codex の利用上限(`MODEL_PROVIDER_FAILED`)に当たると、以降の実行は全部エラーになるので、`run-assert.ts` はそこで中断して、それまでの結果を保存します。障害を含む回は、集計から除かれます。
+
+結果は `.mutation/assert-<agent>.json`(`--bugs` のときは `.mutation/bugs/`)、ログは `.mutation/assert/<agent>/` に保存されます。
 
 結果とログは `.mutation/` に保存されます(`.gitignore` で除外)。e2e の実行は、毎回ライブでモデルを呼ぶので、Codex では時間がかかり、Rate Limit に注意が必要です。
 
