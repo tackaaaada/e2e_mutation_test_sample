@@ -1,7 +1,7 @@
 import { defineConfig } from "@playwright/test";
 
 // agent.assert の正解(oracle)を、決定的に出すための設定。
-// 各テストは「画面がその基準を満たすか」を表す(通る = 基準を満たす、落ちる = 基準に違反)。
+// 各テストは「画面で、対応する assert 文が成立するか」を表す(通る = 成立する、落ちる = 成立しない)。
 // ミューテーションの対象は、playwright.config.ts と同じく APP_FILE / MUTANT_BUG で差し替える。
 const PORT = 4201;
 const APP_FILE = process.env.APP_FILE;

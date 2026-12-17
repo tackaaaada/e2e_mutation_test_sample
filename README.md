@@ -84,7 +84,7 @@ bun scripts/mutation/compare.ts --left playwright --right e2e-jev
 
 ### `agent.assert` だけの検出力を測る
 
-`cart.e2e.ts` では `expect` や `agent.act` が先に落ちるので、`agent.assert` の検出力を分けて測れません。`run-assert.ts` は、操作を決定的なコードにして判定を `agent.assert` だけにした `assert-only.e2e.ts` を、oracle(決定的な正解)と基準ごとに突き合わせます。
+`cart.e2e.ts` では `expect` や `agent.act` が先に落ちるので、`agent.assert` の検出力を分けて測れません。`run-assert.ts` は、操作を決定的なコードにして判定を `agent.assert` だけにした `assert-only.e2e.ts` を、oracle(決定的な正解)とテストケースごとに突き合わせます。
 
 ```bash
 # 動作確認(元のアプリ + ミュータント 1 個。Codex で約 3〜4 分)
@@ -98,6 +98,7 @@ bun scripts/mutation/run-assert.ts --agent codex --bugs --repeat 2 --baseline-re
 
 # Jev で比べる(--workers は並列数。Codex は 4 前後、Rate Limit に注意)
 bun scripts/mutation/run-assert.ts --agent jev --repeat 3 --baseline-repeat 3 --workers 8
+bun scripts/mutation/run-assert.ts --agent jev --bugs --repeat 3 --baseline-repeat 1 --workers 8
 
 # 一部だけやり直して、別名で保存する(--baseline-repeat 0 は、元のアプリの実行を省く)
 bun scripts/mutation/run-assert.ts --only L103-LCR --repeat 2 --baseline-repeat 0 --name rerun-L103

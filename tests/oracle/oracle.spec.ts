@@ -1,6 +1,6 @@
 // tests/e2e/assert-only.e2e.ts の各 agent.assert に対応する、決定的な正解(oracle)。
 // テストのタイトルは、assert-only.e2e.ts と同じにする(結果の突き合わせに使う)。
-// 通る = 画面がその基準を満たす / 落ちる = 基準に違反している。
+// 通る = 画面で assert 文が成立する / 落ちる = 成立しない(バグの影響を受けている)。
 import { test, expect, type Page } from "@playwright/test";
 
 const PRICES: Record<string, number> = { Ethiopia: 1200, Colombia: 1000, Kenya: 1500 };

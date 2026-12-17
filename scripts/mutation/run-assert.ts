@@ -1,8 +1,8 @@
 // agent.assert の信頼性を、oracle(決定的な正解)と比べて測る。
 // 使い方: bun scripts/mutation/run-assert.ts [--agent codex] [--repeat N] [--baseline-repeat N] [--workers N]
 //                                           [--only id,id] [--name 結果の名前] [--manifest .mutation/manifest.json | --bugs]
-// 各対象(元のアプリ、各ミュータント)について、次の 2 つを実行して、基準ごとに突き合わせる。
-//   oracle: tests/oracle(Playwright。画面が各基準を満たすかを、決定的に判定)
+// 各対象(元のアプリ、各ミュータント)について、次の 2 つを実行して、テストケースごとに突き合わせる。
+//   oracle: tests/oracle(Playwright。各テストケースの assert 文が画面で成立するかを、決定的に判定)
 //   assert: tests/e2e/assert-only.e2e.ts(操作は決定的、判定は agent.assert だけ。1 テスト = 1 assert)
 // 結果: <manifest のディレクトリ>/assert-<name(既定は agent)>.json(--bugs のときは .mutation/bugs/)と、標準出力の集計。
 import { spawnSync } from "node:child_process";
@@ -52,7 +52,7 @@ interface PlaywrightSuite {
   suites?: PlaywrightSuite[];
 }
 
-/** oracle を実行して、タイトルごとに「基準を満たす / 違反」を返す。 */
+/** oracle を実行して、タイトルごとに「assert 文が成立する(holds)/ 成立しない(violated)」を返す。 */
 function runOracle(subject: Subject | undefined): Map<string, Truth> {
   const report = join(workDir, "oracle-report.json");
   const env = {

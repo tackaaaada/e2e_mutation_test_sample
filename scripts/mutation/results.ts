@@ -43,7 +43,7 @@ export interface RunReport {
 
 // ---- agent.assert の単独評価(run-assert.ts)----
 
-/** 画面が、その assert の基準を満たすか(決定的な oracle の結果)。 */
+/** 画面で、そのテストケースの assert 文が成立するか(決定的な oracle の結果)。holds = 成立する / violated = 成立しない。 */
 export type Truth = "holds" | "violated";
 
 /**

@@ -6,13 +6,13 @@ import { readFileSync } from "node:fs";
 import type { AssertCase, AssertReport, AssertRun } from "./results.ts";
 
 interface Confusion {
-  /** 基準に違反していて、fail と判定(検出) */
+  /** assert 文が成立しない(バグの影響を受ける)画面で、fail と判定(検出) */
   tp: number;
-  /** 基準に違反しているのに、pass と判定(見逃し) */
+  /** assert 文が成立しない画面で、pass と判定(見逃し) */
   fn: number;
-  /** 基準を満たしているのに、fail と判定(誤検知) */
+  /** assert 文が成立する画面で、fail と判定(誤検知) */
   fp: number;
-  /** 基準を満たしていて、pass と判定 */
+  /** assert 文が成立する画面で、pass と判定 */
   tn: number;
   /** 判定にならなかった(inconclusive / error)。 */
   undecided: number;
@@ -76,11 +76,11 @@ export function printAssertReport(report: AssertReport, excluded: readonly strin
 
   console.log(`\n=== agent.assert の信頼性 (agent: ${report.agent}, repeat: ${report.repeat}) ===`);
   if (excluded.length > 0) console.log(`(モデル障害を含む実行を ${excluded.length} 回、集計から除きました: ${excluded.join(", ")})`);
-  console.log("\n[基準ごとの判定を、oracle(決定的な正解)と比べた結果]");
+  console.log("\n[テストケースごとの判定を、oracle(決定的な正解)と比べた結果]");
   console.log(row("全体", all));
   for (const tier of ["sp", "gn"] as const) console.log(row(tier, all.filter((c) => c.tier === tier)));
-  console.log("  検出率  = 基準に違反している画面を、assert が fail にした割合");
-  console.log("  誤検知率 = 基準を満たしている画面を、assert が fail にした割合(元のアプリも含む)");
+  console.log("  検出率  = assert 文が成立しない画面を、assert が fail にした割合");
+  console.log("  誤検知率 = assert 文が成立する画面を、assert が fail にした割合(元のアプリも含む)");
 
   console.log("\n[元のアプリ(バグ無し)の誤検知]");
   const baseFp = baselineCases(report.baseline).filter(flagged);
@@ -96,17 +96,17 @@ export function printAssertReport(report: AssertReport, excluded: readonly strin
     });
     const killed = perRun.filter((r) => r.killed).length;
     const detail = perRun.map((r) => `${r.caught}/${r.violated}`).join(" ");
-    console.log(`  ${s.id.padEnd(22)} killed ${killed}/${s.runs.length}   違反した基準のうち検出: ${detail}   ${s.original} → ${s.replacement}`);
+    console.log(`  ${s.id.padEnd(22)} killed ${killed}/${s.runs.length}   成立しないテストケースのうち検出: ${detail}   ${s.original} → ${s.replacement}`);
   }
 
-  console.log("\n[見逃し(基準に違反しているのに pass)]");
+  console.log("\n[見逃し(assert 文が成立しないのに pass)]");
   const misses = report.subjects.flatMap((s) => s.runs.flatMap((r) => r.cases.filter((c) => c.truth === "violated" && c.verdict === "pass").map((c) => `${s.id}  ${c.title}`)));
   const missCount = new Map<string, number>();
   for (const m of misses) missCount.set(m, (missCount.get(m) ?? 0) + 1);
   if (missCount.size === 0) console.log("  なし");
   for (const [m, n] of missCount) console.log(`  ${n}回  ${m}`);
 
-  console.log("\n[誤検知(基準を満たしているのに fail/inconclusive)]");
+  console.log("\n[誤検知(assert 文が成立するのに fail/inconclusive)]");
   const falseAlarms = report.subjects.flatMap((s) => s.runs.flatMap((r) => r.cases.filter((c) => c.truth === "holds" && flagged(c)).map((c) => `${s.id}  ${c.title}\n      ${c.reason ?? ""}`)));
   if (falseAlarms.length === 0) console.log("  なし");
   for (const f of falseAlarms) console.log(`  ${f}`);
